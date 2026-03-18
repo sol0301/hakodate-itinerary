@@ -5,105 +5,208 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Aomori Hakodate Map</title>
 
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <style>
     html, body {
-      margin:0; padding:0;
-      width:100%; height:100%;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
     }
-    #map { width:100%; height:100vh; }
 
-    .tooltip {
-      background: rgba(255,255,255,0.95);
+    #map {
+      width: 100%;
+      height: 100vh;
+    }
+
+    .custom-tooltip {
+      background: rgba(255,255,255,0.96);
+      border: 1px solid rgba(0,0,0,0.08);
       border-radius: 10px;
-      padding: 6px 10px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+      padding: 8px 10px;
+      color: #111;
       font-size: 12px;
-      font-weight: 600;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+      line-height: 1.4;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .leaflet-tooltip-top:before,
+    .leaflet-tooltip-bottom:before,
+    .leaflet-tooltip-left:before,
+    .leaflet-tooltip-right:before {
+      display: none;
+    }
+
+    .legend {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 999;
+      background: rgba(255,255,255,0.96);
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+      font-size: 12px;
+      line-height: 1.5;
+      color: #222;
+    }
+
+    .legend .row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 4px 0;
+    }
+
+    .legend .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #1f1f1f;
+    }
+
+    .legend .line {
+      width: 18px;
+      height: 3px;
+      background: #ffffff;
+      border: 1px solid rgba(0,0,0,0.15);
+      border-radius: 999px;
     }
   </style>
 </head>
-
 <body>
-<div id="map"></div>
+  <div id="map"></div>
 
-<script>
-const map = L.map('map').setView([41.0, 140.8], 8);
+  <div class="legend">
+    <div><strong>Aomori / Hakodate Itinerary</strong></div>
+    <div class="row"><span class="dot"></span><span>Day Pin / Spot</span></div>
+    <div class="row"><span class="line"></span><span>Travel Flow</span></div>
+  </div>
 
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  attribution: '&copy; OpenStreetMap'
-}).addTo(map);
+  <script>
+    const map = L.map('map', {
+      zoomControl: true,
+      scrollWheelZoom: true
+    }).setView([41.0, 140.8], 8);
 
-// ✔ Day 핀 (hover 시 표시)
-const days = [
-  {
-    text: "Day 1 - 인천/아오모리",
-    lat: 40.8247, lng: 140.7400
-  },
-  {
-    text: "Day 2 - 아오모리",
-    lat: 40.6030, lng: 140.4640
-  },
-  {
-    text: "Day 3 - 아오모리/하코다테",
-    lat: 40.6837, lng: 141.3685
-  },
-  {
-    text: "Day 3 & 4 - 하코다테",
-    lat: 41.7688, lng: 140.7288
-  },
-  {
-    text: "Day 5 - 하코다테/인천",
-    lat: 41.7688, lng: 140.7288
-  }
-];
+    // 영어 표기 느낌이 더 깔끔한 베이스맵
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+      subdomains: 'abcd',
+      maxZoom: 20
+    }).addTo(map);
 
-days.forEach(d => {
-  L.marker([d.lat, d.lng])
-    .addTo(map)
-    .bindTooltip(d.text, {direction:'top', offset:[0,-10]});
-});
+    // 실제 핀 위치
+    // Day 4 / Day 5는 같은 호텔 좌표라 서로 겹치므로 약간씩 오프셋
+    const dayPoints = [
+      {
+        title: "Day 1",
+        displayText: "Day 1 - Incheon / Aomori",
+        lat: 40.8247,
+        lng: 140.7400
+      },
+      {
+        title: "Day 2",
+        displayText: "Day 2 - Aomori",
+        lat: 40.6030,
+        lng: 140.4640
+      },
+      {
+        title: "Day 3",
+        displayText: "Day 3 - Aomori / Hakodate",
+        lat: 40.6837,
+        lng: 141.3685
+      },
+      {
+        title: "Day 4",
+        displayText: "Day 4 - Hakodate",
+        lat: 41.7708,   // 약간 북쪽
+        lng: 140.7268   // 약간 서쪽
+      },
+      {
+        title: "Day 5",
+        displayText: "Day 5 - Hakodate / Incheon",
+        lat: 41.7668,   // 약간 남쪽
+        lng: 140.7308   // 약간 동쪽
+      }
+    ];
 
-// ✔ 실제 방문 포인트
-const spots = [
-  { name:"아오모리시", lat:40.8247, lng:140.7400 },
-  { name:"히로사키시", lat:40.6030, lng:140.4640 },
-  { name:"미사와시", lat:40.6837, lng:141.3685 },
-  { name:"HOTEL BIACLYN HAKODATE", lat:41.7688, lng:140.7288 }
-];
+    // 실제 방문/기준 포인트
+    const spotPoints = [
+      { name: "Aomori City", lat: 40.8247, lng: 140.7400 },
+      { name: "Hirosaki City", lat: 40.6030, lng: 140.4640 },
+      { name: "Misawa City", lat: 40.6837, lng: 141.3685 },
+      { name: "HOTEL BIACLYN HAKODATE", lat: 41.7688, lng: 140.7288 },
+      { name: "Hakodate City", lat: 41.7688, lng: 140.7288 }
+    ];
 
-spots.forEach(s => {
-  L.circleMarker([s.lat, s.lng], {
-    radius:6,
-    color:'#000',
-    fillOpacity:0.9
-  })
-  .addTo(map)
-  .bindPopup(s.name);
-});
+    // Day 마커
+    dayPoints.forEach((point) => {
+      const marker = L.marker([point.lat, point.lng]).addTo(map);
 
-// ✔ 이동 라인 (아오모리 → 히로사키 → 미사와 → 하코다테)
-const route = [
-  [40.8247,140.7400],
-  [40.6030,140.4640],
-  [40.6837,141.3685],
-  [41.7688,140.7288]
-];
+      marker.bindTooltip(
+        `<div class="custom-tooltip">${point.displayText}</div>`,
+        {
+          permanent: false,
+          direction: 'top',
+          offset: [0, -10],
+          opacity: 1
+        }
+      );
 
-L.polyline(route, {
-  color:'#ffffff',
-  weight:4
-}).addTo(map);
+      marker.bindPopup(`<strong>${point.displayText}</strong>`);
+    });
 
-// ✔ 자동 줌
-const bounds = L.latLngBounds([
-  ...days.map(d => [d.lat,d.lng]),
-  ...spots.map(s => [s.lat,s.lng])
-]);
-map.fitBounds(bounds.pad(0.2));
+    // Spot 점
+    spotPoints.forEach((spot) => {
+      const circle = L.circleMarker([spot.lat, spot.lng], {
+        radius: 6,
+        color: '#1f1f1f',
+        weight: 1,
+        fillColor: '#1f1f1f',
+        fillOpacity: 0.9
+      }).addTo(map);
 
-</script>
+      circle.bindPopup(`<strong>${spot.name}</strong>`);
+    });
+
+    // 이동 라인
+    const routeLine = [
+      [40.8247, 140.7400],  // Day 1 Aomori
+      [40.6030, 140.4640],  // Day 2 Hirosaki
+      [40.6837, 141.3685],  // Day 3 Misawa
+      [41.7688, 140.7288]   // Hakodate
+    ];
+
+    L.polyline(routeLine, {
+      color: 'rgba(0,0,0,0.18)',
+      weight: 7,
+      opacity: 0.7,
+      lineCap: 'round',
+      lineJoin: 'round'
+    }).addTo(map);
+
+    L.polyline(routeLine, {
+      color: '#ffffff',
+      weight: 4,
+      opacity: 0.95,
+      lineCap: 'round',
+      lineJoin: 'round'
+    }).addTo(map);
+
+    const bounds = L.latLngBounds([
+      ...dayPoints.map(p => [p.lat, p.lng]),
+      ...spotPoints.map(s => [s.lat, s.lng])
+    ]);
+    map.fitBounds(bounds.pad(0.18));
+  </script>
 </body>
 </html>
